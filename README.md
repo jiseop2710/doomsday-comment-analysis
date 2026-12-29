@@ -27,7 +27,7 @@ python3 src/make_charts.py results
 
 ## 듄: 파트3과 비교, 개봉 전 기대
 
-같은 날 개봉한 듄: 파트3의 리뷰 댓글과, 두 영화 메인 예고편에 개봉 전에 달린 댓글을 같은 방식으로 모아 분류했다. 영상 목록은 `videos_dune.csv`, `videos_trailers.csv`에 있다(예고편은 영화당 메인 1개만 분석에 썼다). `videos_dune.csv`의 `dune_shorts` 1개는 쇼츠라서 리뷰 비율에 넣지 않는다. 댓글 원본과 분류 파일은 올리지 않는다.
+같은 날 개봉한 듄: 파트3의 리뷰 댓글과, 두 영화 메인 예고편에 개봉 전에 달린 댓글을 같은 방식으로 모아 분류했다. 영상 목록은 `videos_dune.csv`, `videos_trailers.csv`에 있다(예고편은 영화당 메인 1개만 분석에 썼다). 듄 16개 중 가비 걸의 2분 44초짜리 영상은 쇼츠지만 영화 리뷰라서 넣었다. 빼면 듄의 부정 비율은 28.4%가 아니라 29.4%다. 댓글 원본과 분류 파일은 올리지 않는다.
 
 ```bash
 python3 src/collect_comments.py videos_dune.csv dune_
