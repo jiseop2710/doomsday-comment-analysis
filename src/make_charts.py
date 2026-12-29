@@ -1,7 +1,7 @@
 """날짜별 부정 비율·관객 수 그래프와 주말 관객 감소 그래프를 SVG로 만든다.
 
 실행: python3 src/make_charts.py results
-결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg, results/chart_audience.svg, results/chart_weekend.svg (웹 브라우저로 열어 볼 수 있다)
+결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg, results/chart_audience.svg, results/chart_weekend.svg, results/chart_reservation.svg (웹 브라우저로 열어 볼 수 있다)
 """
 import csv
 import sys
@@ -220,9 +220,51 @@ def weekend(folder):
     return svg(w, h, p)
 
 
+def reservation(folder):
+    """카드 7장용: 두 영화의 날짜별 예매율(가로세로 1080)."""
+    rows = [r for r in read(f"{folder}/reservation_daily.csv") if r["기준 시각"][11:13] == "00"]
+    films = [("둠스데이", [r for r in rows if "둠스데이" in r["영화"]], ORANGE, (46, 44)),
+             ("듄: 파트3", [r for r in rows if "듄" in r["영화"]], BLUE, (44, -24))]
+    days = films[0][1]
+    w, h, left, right, top, bot = 1080, 1080, 88, 40, 340, 880
+    x = lambda i: left + (w - left - right) * (i + .5) / len(days)
+    y = lambda v: bot - (bot - top) * v / 80
+    val = [[float(r["예매율(%)"]) for r in f[1]] for f in films]
+    cross = next(i for i in range(len(days)) if val[1][i] > val[0][i])
+    p = ["<style>text{font-size:23px}.T{font-size:48px;font-weight:800;fill:%s}.B{font-size:32px;font-weight:700;fill:%s}"
+         ".V{font-size:26px;font-weight:700;fill:%s;paint-order:stroke;stroke:#fff;stroke-width:6px}.S{font-size:20px}</style>" % (INK, INK, INK),
+         text(40, 82, f"그리고 {cross}일 만에,", "T"), text(40, 144, "예매율이 뒤집혔다", "T")]
+    for (name, _, color, _), a in zip(films, (40, 300)):
+        p.append(f'<rect x="{a}" y="198" width="26" height="26" rx="4" fill="{color}"/>')
+        p.append(text(a + 38, 222, name, "B"))
+    p.append(text(40, 268, "전체 예매 중 두 영화의 비율, 매일 0시 무렵"))
+    p.append(f'<line x1="{x(cross):.1f}" x2="{x(cross):.1f}" y1="{top}" y2="{y(val[1][cross]) - 60:.1f}" stroke="{SUB}" stroke-width="2" stroke-dasharray="6 6"/>')
+    p.append(text(x(cross), top - 14, "듄이 앞선 날", "V", "middle"))
+    for v in range(0, 81, 20):
+        p.append(f'<line x1="{left}" x2="{w - right}" y1="{y(v)}" y2="{y(v)}" stroke="{GRID}"/>')
+        p.append(text(left - 12, y(v) + 8, f"{v}%", "", "end"))
+    for (_, _, color, _), q in zip(films, val):
+        p.append(f'<polyline fill="none" stroke="{color}" stroke-width="5" stroke-linejoin="round" points="'
+                 + " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(q)) + '"/>')
+        for i, v in enumerate(q):
+            p.append(f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="8" fill="{color}" stroke="#fff" stroke-width="3"/>')
+    for (_, _, _, off), q in zip(films, val):
+        for i, dy in zip((0, cross), off):
+            p.append(text(x(i), y(q[i]) + dy, f"{q[i]:.1f}%", "V", "middle"))
+    for i, d in enumerate(days):
+        p.append(text(x(i), bot + 34, f'{int(d["기준 시각"][5:7])}/{d["기준 시각"][8:10]}', "", "middle"))
+        note = {"12-16": "개봉", "12-25": "크리스마스", "01-01": "신정"}.get(d["기준 시각"][5:10])
+        if note:
+            p.append(text(x(i), bot + 64, note, "S", "middle"))
+    p.append(text(40, h - 94, "예매율은 앞으로 볼 표 가운데 비중이다. 하루 관객 수는 12월 28일까지 매일 둠스데이가 더 많았다.", "S"))
+    p.append(text(40, h - 64, "두 영화 모두 예매 관객이 줄었고, 둠스데이가 더 많이 줄면서 순위가 바뀌었다.", "S"))
+    p.append(text(40, h - 34, "자료: KOBIS 예매 자료를 인용한 이코노믹리뷰 기사. 2026-12-29 확인.", "S"))
+    return svg(w, h, p)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     for name, fn in (("chart_daily", daily), ("chart_drop", drop), ("chart_compare", compare),
-                     ("chart_audience", audience), ("chart_weekend", weekend)):
+                     ("chart_audience", audience), ("chart_weekend", weekend), ("chart_reservation", reservation)):
         with open(f"{out}/{name}.svg", "w", encoding="utf-8") as f:
             f.write(fn(out))
