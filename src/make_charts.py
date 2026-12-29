@@ -1,7 +1,7 @@
 """날짜별 부정 비율·관객 수 그래프와 주말 관객 감소 그래프를 SVG로 만든다.
 
 실행: python3 src/make_charts.py results
-결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg, results/chart_audience.svg, results/chart_weekend.svg, results/chart_reservation.svg (웹 브라우저로 열어 볼 수 있다)
+결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg, results/chart_audience.svg, results/chart_weekend.svg, results/chart_weekend_people.svg, results/chart_weekend_slope.svg, results/chart_reservation.svg (웹 브라우저로 열어 볼 수 있다)
 """
 import csv
 import sys
@@ -192,33 +192,91 @@ def audience(folder):
     return svg(w, h, p)
 
 
-def weekend(folder):
-    """카드 6장용: 첫 주말(토·일) 관객을 100으로 볼 때 둘째 주말에 남은 관객(가로세로 1080)."""
+def weekend_base(folder):
+    """카드 6장 그래프 3종이 함께 쓰는 자료, 제목, 아래 설명(가로세로 1080)."""
     pick = [r for r in read(f"{folder}/audience_drop.csv") if r["묶음"] in ("분석 대상", "본 비교", "연말 참고")]
     left = lambda r: 100 + float(r["토일만 변화(%)"])
     pick.sort(key=left)
     short = {"가디언즈 오브 갤럭시: Volume 3": "가디언즈 오브 갤럭시 3", "미션 임파서블: 데드 레코닝 PART ONE": "미션 임파서블: 데드 레코닝"}
-    w, h, top, row, full = 1080, 1080, 290, 90, 880
+    films = [(short.get(r["영화"], r["영화"]), left(r), RED if "둠스데이" in r["영화"] else BLUE if "듄" in r["영화"] else "#a8a8a8") for r in pick]
+    w, h = 1080, 1080
     p = ["<style>text{font-size:23px}.T{font-size:56px;font-weight:800;fill:%s}.B{font-size:26px;fill:%s}.H{font-size:28px;font-weight:700;fill:%s}"
          ".R{font-size:44px;font-weight:800;fill:%s}.S{font-size:20px}</style>" % (INK, INK, INK, INK),
          text(40, 88, "둠스데이, 일주일 만에", "T"), text(40, 158, "주말 관객 반토막", "T"),
          text(40, 218, "첫 주말(토·일) 관객이 100명이었다면, 둘째 주말(토·일)에는 몇 명?", "B")]
-    for i, r in enumerate(pick):
-        y, me, dune = top + row * i, "둠스데이" in r["영화"], "듄" in r["영화"]
-        name = short.get(r["영화"], r["영화"]) + (" (같은 날 개봉)" if dune else "")
-        bar = full * left(r) / 100
-        p.append(text(40, y, name, "H" if me or dune else "B"))
-        p.append(f'<rect x="40" y="{y + 14}" width="{full}" height="34" rx="4" fill="#f0f0f0"/>')
-        p.append(f'<path fill="{RED if me else BLUE if dune else "#a8a8a8"}" d="M40,{y + 14}h{bar - 4:.1f}q4,0 4,4v26q0,4 -4,4H40z"/>')
-        p.append(text(w - 40, y + (46 if me else 41), f"{left(r):.0f}명", "R" if me else "H", "end"))
     d = {r["영화"]: -float(r["관객 변화(%)"]) for r in pick}
     me = next(v for k, v in d.items() if "둠스데이" in k)
     five = [-float(r["관객 변화(%)"]) for r in pick if r["묶음"] == "본 비교"]
-    p.append(text(40, h - 124, "둠스데이와 듄은 둘째 금요일이 크리스마스라 토·일만 비교했다. 이 기준은 결과를 본 뒤에 바꿨다.", "S"))
-    p.append(text(40, h - 94, f"금요일까지 넣으면 둠스데이는 {me:.1f}% 줄어, 비교 영화 5편의 범위({min(five):.1f}~{max(five):.1f}% 감소) 안에 든다.", "S"))
-    p.append(text(40, h - 64, "영화마다 개봉 시기와 연휴가 달라 조건이 완전히 같지는 않다.", "S"))
-    p.append(text(40, h - 34, "자료: 영화진흥위원회 KOBIS 일별 박스오피스. 2026-12-29 수집.", "S"))
-    return svg(w, h, p)
+    foot = [text(40, h - 124, "둠스데이와 듄은 둘째 금요일이 크리스마스라 토·일만 비교했다. 이 기준은 결과를 본 뒤에 바꿨다.", "S"),
+            text(40, h - 94, f"금요일까지 넣으면 둠스데이는 {me:.1f}% 줄어, 비교 영화 5편의 범위({min(five):.1f}~{max(five):.1f}% 감소) 안에 든다.", "S"),
+            text(40, h - 64, "영화마다 개봉 시기와 연휴가 달라 조건이 완전히 같지는 않다.", "S"),
+            text(40, h - 34, "자료: 영화진흥위원회 KOBIS 일별 박스오피스. 2026-12-29 수집.", "S")]
+    return films, w, h, p, foot
+
+
+def weekend(folder):
+    """카드 6장 A안: 막대."""
+    films, w, h, p, foot = weekend_base(folder)
+    top, row, full = 290, 90, 880
+    for i, (name, v, color) in enumerate(films):
+        y, me = top + row * i, color == RED
+        name += " (같은 날 개봉)" if color == BLUE else ""
+        p.append(text(40, y, name, "H" if color in (RED, BLUE) else "B"))
+        p.append(f'<rect x="40" y="{y + 14}" width="{full}" height="34" rx="4" fill="#f0f0f0"/>')
+        p.append(f'<path fill="{color}" d="M40,{y + 14}h{full * v / 100 - 4:.1f}q4,0 4,4v26q0,4 -4,4H40z"/>')
+        p.append(text(w - 40, y + (46 if me else 41), f"{v:.0f}명", "R" if me else "H", "end"))
+    return svg(w, h, p + foot)
+
+
+def weekend_people(folder):
+    """카드 6장 B안: 사람 그림 10개(1개 = 10명) 중 남은 만큼 색칠."""
+    films, w, h, p, foot = weekend_base(folder)
+    top, row, x0, step = 296, 88, 372, 55
+    person = "M22,0a10,10 0 1,0 .01,0zM12,23h20a10,10 0 0 1 10,10v21a6,6 0 0 1 -6,6h-28a6,6 0 0 1 -6,-6v-21a10,10 0 0 1 10,-10z"
+    p.append(text(40, 258, "사람 그림 하나가 10명이다. 색칠한 만큼이 둘째 주말에 남은 관객이다.", "S"))
+    for i, (name, v, color) in enumerate(films):
+        y, me = top + row * i, color == RED
+        if color == BLUE:
+            p += [text(40, y + 30, name, "H"), text(40, y + 58, "같은 날 개봉", "S")]
+        else:
+            p.append(text(40, y + 40, name, "H" if me else "B"))
+        shape = "".join(f'<path transform="translate({x0 + step * k},{y})" d="{person}"/>' for k in range(10))
+        # 사람 하나의 몸통 너비(2~42) 안에서 비율만큼 잘라 칠한다
+        k, part = divmod(v, 10)
+        edge = x0 + step * k + 2 + 40 * part / 10
+        p.append(f'<clipPath id="c{i}"><rect x="{x0}" y="{y - 2}" width="{edge - x0:.1f}" height="66"/></clipPath>')
+        p.append(f'<g fill="#e6e6e6">{shape}</g><g fill="{color}" clip-path="url(#c{i})">{shape}</g>')
+        p.append(text(w - 40, y + (47 if me else 41), f"{v:.0f}명", "R" if me else "H", "end"))
+    return svg(w, h, p + foot)
+
+
+def weekend_slope(folder):
+    """카드 6장 C안: 첫 주말에서 둘째 주말로 이어지는 선."""
+    films, w, h, p, foot = weekend_base(folder)
+    x0, x1, top, bot = 130, 600, 312, 872
+    y = lambda v: bot - (bot - top) * v / 100
+    p += [text(x0, 276, "첫 주말", "H", "middle"), text(x1, 276, "둘째 주말", "H", "middle")]
+    for x in (x0, x1):
+        p.append(f'<line x1="{x}" x2="{x}" y1="{top}" y2="{bot}" stroke="{GRID}" stroke-width="2"/>')
+    p.append(f'<line x1="{x0}" x2="{x1}" y1="{bot}" y2="{bot}" stroke="{GRID}" stroke-width="2"/>')
+    p.append(f'<line x1="{x0}" x2="{x1}" y1="{y(50)}" y2="{y(50)}" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="8 7"/>')
+    p += [text(x0 - 18, top + 9, "100명", "H", "end"), text(x0 - 18, y(50) + 8, "절반", "", "end"), text(x0 - 18, bot + 8, "0명", "", "end")]
+    label = [y(v) - (10 if c == BLUE else 0) for _, v, c in films]
+    for k in range(len(films) - 1):  # 붙어 있는 두 이름표는 위아래로 벌린다
+        if y(films[k][1]) - y(films[k + 1][1]) < 36:
+            mid = (y(films[k][1]) + y(films[k + 1][1])) / 2
+            label[k], label[k + 1] = mid + 18, mid - 18
+    order = sorted(zip(films, label), key=lambda f: (f[0][2] == RED, f[0][2] == BLUE))
+    for (name, v, color), ly in order:
+        me, bold = color == RED, color in (RED, BLUE)
+        p.append(f'<line x1="{x0}" y1="{top}" x2="{x1}" y2="{y(v):.1f}" stroke="{color}" stroke-width="{10 if me else 6 if bold else 3}" stroke-linecap="round"/>')
+        p.append(f'<circle cx="{x1}" cy="{y(v):.1f}" r="{13 if me else 9 if bold else 7}" fill="{color}" stroke="#fff" stroke-width="3"/>')
+        p.append(text(x1 + 26, ly + (15 if me else 9), f"{v:.0f}명", "R" if me else "H"))
+        p.append(text(x1 + (132 if me else 96), ly + (11 if me else 9), name, "H" if bold else "B"))
+        if color == BLUE:
+            p.append(text(x1 + 210, ly + 9, "(같은 날 개봉)", "S"))
+    p.append(f'<circle cx="{x0}" cy="{top}" r="10" fill="{INK}" stroke="#fff" stroke-width="3"/>')
+    return svg(w, h, p + foot)
 
 
 def reservation(folder):
@@ -266,6 +324,7 @@ def reservation(folder):
 if __name__ == "__main__":
     out = sys.argv[1]
     for name, fn in (("chart_daily", daily), ("chart_drop", drop), ("chart_compare", compare),
-                     ("chart_audience", audience), ("chart_weekend", weekend), ("chart_reservation", reservation)):
+                     ("chart_audience", audience), ("chart_weekend", weekend),
+                     ("chart_weekend_people", weekend_people), ("chart_weekend_slope", weekend_slope), ("chart_reservation", reservation)):
         with open(f"{out}/{name}.svg", "w", encoding="utf-8") as f:
             f.write(fn(out))
