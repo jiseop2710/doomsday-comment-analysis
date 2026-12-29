@@ -1,7 +1,7 @@
 """날짜별 부정 비율·관객 수 그래프와 주말 관객 감소 그래프를 SVG로 만든다.
 
 실행: python3 src/make_charts.py results
-결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg (웹 브라우저로 열어 볼 수 있다)
+결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg, results/chart_audience.svg, results/chart_weekend.svg (웹 브라우저로 열어 볼 수 있다)
 """
 import csv
 import sys
@@ -150,8 +150,79 @@ def compare(folder):
     return svg(w, h, p)
 
 
+def audience(folder):
+    """카드 5장용: 두 영화의 날짜별 관객 수(가로세로 1080)."""
+    rows = read(f"{folder}/kobis_daily.csv")
+    films = [("둠스데이", [r for r in rows if "둠스데이" in r["영화"]], ORANGE),
+             ("듄: 파트3", [r for r in rows if "듄" in r["영화"]], BLUE)]
+    w, h, left, right, top, bot = 1080, 1080, 88, 24, 370, 890
+    step = (w - left - right) / len(films[0][1])
+    y = lambda v: bot - (bot - top) * v / 800000
+    man = lambda v: f"{v / 10000:.1f}만"
+    p = ["<style>text{font-size:23px}.T{font-size:48px;font-weight:800;fill:%s}.B{font-size:32px;font-weight:700;fill:%s}"
+         ".V{font-size:23px;font-weight:700;fill:%s}.S{font-size:20px}</style>" % (INK, INK, INK),
+         text(40, 82, "댓글 반응은 이랬지만,", "T"), text(40, 144, "관객 수는 둠스데이가 훨씬 많았다", "T")]
+    days = films[0][1]
+    for (name, r, color), x in zip(films, (40, 560)):
+        p.append(f'<rect x="{x}" y="198" width="26" height="26" rx="4" fill="{color}"/>')
+        p.append(text(x + 38, 222, f'{name} {man(int(r[-1]["누적관객수"]))} 명', "B"))
+    p.append(text(40, 264, f'누적 관객, {int(days[-1]["날짜"][5:7])}월 {int(days[-1]["날짜"][8:])}일까지'))
+    p.append(text(40, 334, "하루 관객 수", "V"))
+    for v in range(0, 800001, 200000):
+        p.append(f'<line x1="{left}" x2="{w - right}" y1="{y(v)}" y2="{y(v)}" stroke="{GRID}"/>')
+        p.append(text(left - 12, y(v) + 8, f"{v // 10000}만" if v else "0", "", "end"))
+    bw = 30
+    for k, (name, r, color) in enumerate(films):
+        best = max(range(len(r)), key=lambda i: int(r[i]["관객수"]))
+        for i, d in enumerate(r):
+            n = int(d["관객수"])
+            x = left + step * (i + .5) + (-bw - 1 if k == 0 else 1)
+            p.append(f'<path fill="{color}" d="M{x:.1f},{bot}V{y(n) + 4:.1f}q0,-4 4,-4h{bw - 8}q4,0 4,4V{bot}z"/>')
+            if i == best and k == 0:
+                p.append(text(x + bw / 2, y(n) - 12, man(n), "V", "middle"))
+    for i, d in enumerate(days):
+        cx = left + step * (i + .5)
+        p.append(text(cx, bot + 34, f'{int(d["날짜"][5:7])}/{d["날짜"][8:]}', "", "middle"))
+        note = {"12-16": "개봉", "12-25": "크리스마스", "01-01": "신정"}.get(d["날짜"][5:])
+        if note:
+            p.append(text(cx, bot + 64, note, "S", "middle"))
+    p.append(text(40, h - 66, "개봉 초반에는 평이 나오기 전에 예매한 관객도 섞여 있다.", "S"))
+    p.append(text(40, h - 34, "자료: 영화진흥위원회 KOBIS 일별 박스오피스. 2026-12-29 수집.", "S"))
+    return svg(w, h, p)
+
+
+def weekend(folder):
+    """카드 6장용: 첫 주말에서 둘째 주말(토·일)의 관객 감소(가로세로 1080)."""
+    pick = [r for r in read(f"{folder}/audience_drop.csv") if r["묶음"] in ("분석 대상", "본 비교", "연말 참고")]
+    val = lambda r: -float(r["토일만 변화(%)"])
+    pick.sort(key=lambda r: -val(r))
+    short = {"가디언즈 오브 갤럭시: Volume 3": "가디언즈 오브 갤럭시 3", "미션 임파서블: 데드 레코닝 PART ONE": "미션 임파서블: 데드 레코닝"}
+    w, h, top, row = 1080, 1080, 268, 92
+    p = ["<style>text{font-size:23px}.T{font-size:48px;font-weight:800;fill:%s}.B{font-size:26px;fill:%s}.H{font-size:26px;font-weight:700;fill:%s}"
+         ".S{font-size:20px}</style>" % (INK, INK, INK),
+         text(40, 82, "그런데 둘째 주말,", "T"), text(40, 144, "둠스데이는 더 많이 줄었다", "T"),
+         text(40, 200, "첫 주말에서 둘째 주말(토·일)로 갈 때 줄어든 관객 비율")]
+    for i, r in enumerate(pick):
+        y, me = top + row * i, "둠스데이" in r["영화"]
+        color = ORANGE if me else BLUE if "듄" in r["영화"] else "#b4b4b4"
+        note = " (같은 날 개봉)" if "듄" in r["영화"] else ""
+        bar = 860 * val(r) / 60
+        p.append(text(40, y, short.get(r["영화"], r["영화"]) + note, "H" if me else "B"))
+        p.append(f'<path fill="{color}" d="M40,{y + 14}h{bar - 4:.1f}q4,0 4,4v28q0,4 -4,4H40z"/>')
+        p.append(text(40 + bar + 14, y + 41, f"-{val(r):.1f}%", "H"))
+    p.append(text(40, h - 124, "둠스데이와 듄은 둘째 금요일이 크리스마스라 토·일만 비교했다. 이 기준은 결과를 본 뒤에 바꿨다.", "S"))
+    d = {r["영화"]: float(r["관객 변화(%)"]) for r in pick}
+    me = next(v for k, v in d.items() if "둠스데이" in k)
+    five = [float(r["관객 변화(%)"]) for r in pick if r["묶음"] == "본 비교"]
+    p.append(text(40, h - 94, f"금요일까지 넣으면 둠스데이는 {-me:.1f}% 줄어, 비교 영화 5편의 범위({-max(five):.1f}~{-min(five):.1f}% 감소) 안에 든다.", "S"))
+    p.append(text(40, h - 64, "영화마다 개봉 시기와 연휴가 달라 조건이 완전히 같지는 않다.", "S"))
+    p.append(text(40, h - 34, "자료: 영화진흥위원회 KOBIS 일별 박스오피스. 2026-12-29 수집.", "S"))
+    return svg(w, h, p)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    for name, fn in (("chart_daily", daily), ("chart_drop", drop), ("chart_compare", compare)):
+    for name, fn in (("chart_daily", daily), ("chart_drop", drop), ("chart_compare", compare),
+                     ("chart_audience", audience), ("chart_weekend", weekend)):
         with open(f"{out}/{name}.svg", "w", encoding="utf-8") as f:
             f.write(fn(out))
