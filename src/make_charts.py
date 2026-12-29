@@ -204,12 +204,12 @@ def weekend(folder):
          text(40, 88, "둠스데이, 일주일 만에", "T"), text(40, 158, "주말 관객 반토막", "T"),
          text(40, 218, "첫 주말(토·일) 관객이 100명이었다면, 둘째 주말(토·일)에는 몇 명?", "B")]
     for i, r in enumerate(pick):
-        y, me = top + row * i, "둠스데이" in r["영화"]
-        name = short.get(r["영화"], r["영화"]) + (" (같은 날 개봉)" if "듄" in r["영화"] else "")
+        y, me, dune = top + row * i, "둠스데이" in r["영화"], "듄" in r["영화"]
+        name = short.get(r["영화"], r["영화"]) + (" (같은 날 개봉)" if dune else "")
         bar = full * left(r) / 100
-        p.append(text(40, y, name, "H" if me else "B"))
+        p.append(text(40, y, name, "H" if me or dune else "B"))
         p.append(f'<rect x="40" y="{y + 14}" width="{full}" height="34" rx="4" fill="#f0f0f0"/>')
-        p.append(f'<path fill="{RED if me else "#a8a8a8"}" d="M40,{y + 14}h{bar - 4:.1f}q4,0 4,4v26q0,4 -4,4H40z"/>')
+        p.append(f'<path fill="{RED if me else BLUE if dune else "#a8a8a8"}" d="M40,{y + 14}h{bar - 4:.1f}q4,0 4,4v26q0,4 -4,4H40z"/>')
         p.append(text(w - 40, y + (46 if me else 41), f"{left(r):.0f}명", "R" if me else "H", "end"))
     d = {r["영화"]: -float(r["관객 변화(%)"]) for r in pick}
     me = next(v for k, v in d.items() if "둠스데이" in k)
