@@ -229,11 +229,12 @@ def weekend(folder):
 
 
 def weekend_people(folder):
-    """카드 6장 B안: 사람 그림 10개(1개 = 10명) 중 남은 만큼 색칠."""
+    """카드 6장 B안: 사람 그림 10개(1개 = 10%) 중 남은 만큼 색칠."""
     films, w, h, p, foot = weekend_base(folder)
+    p[-1] = text(40, 218, "첫 주말(토·일) 관객을 100%로 보면, 둘째 주말(토·일) 관객은?", "B")
     top, row, x0, step = 296, 88, 372, 55
     person = "M22,0a10,10 0 1,0 .01,0zM12,23h20a10,10 0 0 1 10,10v21a6,6 0 0 1 -6,6h-28a6,6 0 0 1 -6,-6v-21a10,10 0 0 1 10,-10z"
-    p.append(text(40, 258, "사람 그림 하나가 10명이다. 색칠한 만큼이 둘째 주말에 남은 관객이다.", "S"))
+    p.append(text(40, 258, "사람 그림 하나가 10%다. 색칠한 만큼이 둘째 주말 관객이다.", "S"))
     for i, (name, v, color) in enumerate(films):
         y, me = top + row * i, color == RED
         if color == BLUE:
@@ -246,7 +247,7 @@ def weekend_people(folder):
         edge = x0 + step * k + 2 + 40 * part / 10
         p.append(f'<clipPath id="c{i}"><rect x="{x0}" y="{y - 2}" width="{edge - x0:.1f}" height="66"/></clipPath>')
         p.append(f'<g fill="#e6e6e6">{shape}</g><g fill="{color}" clip-path="url(#c{i})">{shape}</g>')
-        p.append(text(w - 40, y + (47 if me else 41), f"{v:.0f}명", "R" if me else "H", "end"))
+        p.append(text(w - 40, y + (47 if me else 41), f"{v:.0f}%", "R" if me else "H", "end"))
     return svg(w, h, p + foot)
 
 
