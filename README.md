@@ -13,3 +13,14 @@ python3 src/audience_drop.py results/kobis_daily.csv results/audience_drop.csv  
 - 출처: [KOBIS 일별 박스오피스](https://www.kobis.or.kr/kobis/business/stat/boxs/findDailyBoxOfficeList.do), 수집일은 파일의 "수집일" 칸
 - 둠스데이와 듄: 파트3은 수집 전날까지의 기록만 있다. 1월 5일이 지난 뒤 다시 실행하면 3주가 채워진다.
 - "그날 전체 관객수"는 그날 표에 나온 영화의 관객을 더한 값이다.
+
+## 그래프
+
+```bash
+python3 src/make_charts.py results
+```
+
+`results/chart_daily.svg`(날짜별 부정 비율과 관객 수), `results/chart_drop.svg`(주말 관객 감소)가 만들어지고, 웹 브라우저로 열어 볼 수 있다. 같은 이름의 PNG는 이 SVG를 이미지로 저장한 것이다. 지금은 12월 28일까지의 초안이다.
+
+![날짜별 부정 비율과 관객 수](results/chart_daily.png)
+![주말 관객 감소](results/chart_drop.png)
