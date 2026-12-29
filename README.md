@@ -39,6 +39,7 @@ python3 src/compare_films.py results/film_compare.csv
 ```
 
 - `results/film_compare.csv`: 12/16~28 전체 부정 비율과, 두 영화를 모두 다룬 채널 4곳의 비교
+- `results/reservation_daily.csv`: 두 영화의 날짜별 예매율(매일 0시 무렵). KOBIS는 지난 예매율을 보여 주지 않아 KOBIS를 인용한 기사에서 옮겼다.
 - `results/trailer_expectation.csv`: 개봉 전 예고편 댓글의 기대·우려 비율. 개봉 후의 긍정·부정과는 다른 지표다.
 
 ![둠스데이와 듄의 부정 비율](results/chart_compare.png)
