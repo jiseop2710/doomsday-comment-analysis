@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 댓글 원본과 분류 파일은 공개하지 않는다
+data/
+*.xlsx
