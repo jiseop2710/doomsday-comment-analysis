@@ -1,23 +1,22 @@
-"""data/sample200.csv를 직접 분류할 엑셀 표로 만든다. (pip install openpyxl)
+"""뽑은 댓글을 직접 분류할 엑셀 표로 만든다. (pip install openpyxl)
 
-실행: python src/make_labeling_sheet.py
+실행: python src/make_labeling_sheet.py data/sample100.csv data/labeling100.xlsx "2차 "
 """
 import csv
-from pathlib import Path
+import sys
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DATA = Path(__file__).resolve().parent.parent / "data"
 GUIDE = [
     ("구분", "언제 고르나"),
-    ("긍정", "영화가 좋았다, 재밌었다고 하거나 영화를 옹호하는 댓글"),
-    ("부정", "영화나 각본, 연출, 캐릭터에 실망하거나 비판하는 댓글. 비꼬는 말도 뜻이 나쁘면 부정"),
-    ("애매", "좋은 점과 나쁜 점이 비슷하게 섞였거나, 영화 이야기인데 좋은지 나쁜지 알 수 없는 댓글"),
-    ("무관", "영화 평가가 아닌 댓글. 유튜버 이야기, 설정 질문, 단순 농담, 다른 영화 이야기"),
-    ("조롱", "영화를 웃음거리로 삼거나 비꼬면 '예'. 아니면 비워 둔다. 위 네 가지 분류와 따로 표시한다"),
+    ("긍정", "영화가 좋았다, 재밌었다고 하거나 영화를 옹호하는 댓글. 아쉬운 점이 있어도 결론이 좋으면 긍정"),
+    ("부정", "영화나 각본, 연출, 캐릭터에 실망하거나 비판하는 댓글. '의리로 보는 영화'처럼 돌려 말한 불만도 부정"),
+    ("애매", "영화를 평가하지만 좋은 점과 나쁜 점이 비슷해 어느 쪽인지 정하기 어려운 댓글"),
+    ("무관", "영화가 좋은지 나쁜지 말하지 않은 댓글. 설정 질문, 떡밥, 단순 농담, 유튜버나 영상 이야기, 다른 영화 이야기"),
+    ("조롱", "영화나 제작진을 농담이나 비유로 놀리면 '예'. '개노잼'처럼 직접 비판하기만 하면 비워 둔다"),
 ]
 
 
@@ -35,11 +34,12 @@ def fill(sheet, rows, widths):
 
 
 def main():
-    with open(DATA / "sample200.csv", encoding="utf-8-sig") as f:
+    source, target, prefix = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "")
+    with open(source, encoding="utf-8-sig") as f:
         sample = list(csv.DictReader(f))
     book = Workbook()
     sheet = book.active
-    sheet.title = "분류"
+    sheet.title = prefix + "분류"
     kind = {"review": "리뷰", "shorts": "쇼츠·유머"}
     fill(sheet, [["번호", "댓글", "분류", "조롱", "영상"]] + [
         [int(r["번호"]), r["text"], None, None, f'{kind[r["group"]]} / {r["channel"]}'] for r in sample],
@@ -50,8 +50,8 @@ def main():
         rule = DataValidation(type="list", formula1=f'"{options}"', allow_blank=True)
         sheet.add_data_validation(rule)
         rule.add(f"{column}2:{column}{last}")
-    fill(book.create_sheet("기준"), GUIDE, [10, 80])
-    book.save(DATA / "labeling200.xlsx")
+    fill(book.create_sheet(prefix + "기준"), GUIDE, [10, 80])
+    book.save(target)
 
 
 if __name__ == "__main__":

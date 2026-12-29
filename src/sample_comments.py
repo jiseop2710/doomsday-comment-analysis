@@ -1,16 +1,18 @@
-"""시험 분류용 댓글 200개를 날짜별로 고르게 무작위 추출한다 (리뷰 150, 쇼츠·유머 50).
+"""시험 분류용 댓글을 날짜별로 고르게 무작위 추출한다.
 
-실행: python src/sample_comments.py
+1차 (리뷰 150, 쇼츠·유머 50): python src/sample_comments.py
+2차 (1차 댓글은 빼고 리뷰 75, 쇼츠·유머 25):
+    python src/sample_comments.py --review 75 --shorts 25 --seed 20261230 \
+        --exclude data/sample200.csv --out data/sample100.csv
 """
+import argparse
 import csv
 import random
 from collections import defaultdict
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-SIZES = {"review": 150, "shorts": 50}
 START = "2026-12-16"
-SEED = 20261229
 
 
 def pick(rows, size, rng):
@@ -29,15 +31,29 @@ def pick(rows, size, rng):
 
 
 def main():
-    rng = random.Random(SEED)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--review", type=int, default=150)
+    parser.add_argument("--shorts", type=int, default=50)
+    parser.add_argument("--seed", type=int, default=20261229)
+    parser.add_argument("--exclude", nargs="*", default=[])
+    parser.add_argument("--out", default=str(DATA / "sample200.csv"))
+    args = parser.parse_args()
+    sizes = {"review": args.review, "shorts": args.shorts}
+    seen = set()
+    for path in args.exclude:
+        with open(path, encoding="utf-8-sig") as f:
+            seen |= {r["comment_id"] for r in csv.DictReader(f)}
+
+    rng = random.Random(args.seed)
     with open(DATA / "comments.csv", encoding="utf-8-sig") as f:
-        rows = [r for r in csv.DictReader(f) if r["comment_at"][:10] >= START and r["text"].strip()]
+        rows = [r for r in csv.DictReader(f) if r["comment_at"][:10] >= START and r["text"].strip()
+                and r["comment_id"] not in seen]
     rows.sort(key=lambda r: r["comment_id"])
     with open(DATA / "video_info.csv", encoding="utf-8-sig") as f:
         channel = {r["video_id"]: r["channel"] for r in csv.DictReader(f)}
-    sample = [r for g, n in SIZES.items() for r in pick([x for x in rows if x["group"] == g], n, rng)]
+    sample = [r for g, n in sizes.items() for r in pick([x for x in rows if x["group"] == g], n, rng)]
     rng.shuffle(sample)
-    with open(DATA / "sample200.csv", "w", encoding="utf-8-sig", newline="") as f:
+    with open(args.out, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["번호", "comment_id", "group", "channel", "comment_at", "text"])
         for n, r in enumerate(sample, 1):
