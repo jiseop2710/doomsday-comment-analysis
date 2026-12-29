@@ -5,10 +5,14 @@
 - 추천 수(like_count)는 수집한 날의 누적값이다.
 
 실행: YOUTUBE_API_KEY 환경 변수를 설정한 뒤  python src/collect_comments.py
+다른 영상 목록을 쓸 때: python src/collect_comments.py videos_dune.csv dune_
+  -> data/dune_comments.csv, data/dune_video_info.csv 로 따로 저장한다.
+이미 있는 파일은 덮어쓰지 않고 멈춘다. 다시 모으려면 기존 파일을 먼저 옮긴다.
 """
 import csv
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -74,8 +78,12 @@ def save(path, rows):
 
 
 def main():
+    source = sys.argv[1] if len(sys.argv) > 1 else "videos.csv"
+    prefix = sys.argv[2] if len(sys.argv) > 2 else ""
+    if (ROOT / "data" / f"{prefix}comments.csv").exists():
+        raise SystemExit(f"data/{prefix}comments.csv가 이미 있다. 먼저 다른 이름으로 옮긴다.")
     collected = datetime.now(KST).isoformat(timespec="seconds")
-    with open(ROOT / "videos.csv", encoding="utf-8") as f:
+    with open(ROOT / source, encoding="utf-8") as f:
         videos = list(csv.DictReader(f))
     info = {i["id"]: i for i in call("videos", part="snippet,statistics,contentDetails",
                                      id=",".join(v["video_id"] for v in videos))["items"]}
@@ -91,8 +99,8 @@ def main():
     rows = {r["comment_id"]: r for result in results for r in result}
 
     (ROOT / "data").mkdir(exist_ok=True)
-    save(ROOT / "data" / "comments.csv", list(rows.values()))
-    save(ROOT / "data" / "video_info.csv", [dict(
+    save(ROOT / "data" / f"{prefix}comments.csv", list(rows.values()))
+    save(ROOT / "data" / f"{prefix}video_info.csv", [dict(
         **v, title=info[v["video_id"]]["snippet"]["title"],
         uploaded_at=to_kst(info[v["video_id"]]["snippet"]["publishedAt"]),
         duration=info[v["video_id"]]["contentDetails"]["duration"],

@@ -1,7 +1,7 @@
 """날짜별 부정 비율·관객 수 그래프와 주말 관객 감소 그래프를 SVG로 만든다.
 
 실행: python3 src/make_charts.py results
-결과: results/chart_daily.svg, results/chart_drop.svg (웹 브라우저로 열어 볼 수 있다)
+결과: results/chart_daily.svg, results/chart_drop.svg, results/chart_compare.svg (웹 브라우저로 열어 볼 수 있다)
 """
 import csv
 import sys
@@ -113,8 +113,45 @@ def drop(folder):
     return svg(w, h, p)
 
 
+def compare(folder):
+    films = [("둠스데이", "daily_ratio", "review", ORANGE), ("듄: 파트3", "dune_daily_ratio", "dune_review", BLUE)]
+    w, h, left, right, top, bot = 1080, 640, 70, 130, 120, 490
+    y = lambda v: bot - (bot - top) * v / 100
+    p = [text(24, 44, "같은 날 개봉했지만 댓글 반응은 처음부터 크게 달랐다", "t"),
+         text(24, 72, "리뷰 영상 댓글의 부정 비율, 2026년 12월 16일~28일. 옅은 띠는 표본을 뽑아 생기는 오차 범위(95%)다.")]
+    for v in (0, 25, 50, 75, 100):
+        p.append(f'<line x1="{left}" x2="{w - right}" y1="{y(v)}" y2="{y(v)}" stroke="{GRID}"/>')
+        p.append(text(left - 10, y(v) + 5, f"{v}%", "", "end"))
+    for name, file, group, color in films:
+        rows = [r for r in read(f"{folder}/{file}.csv") if r["묶음"] == group]
+        x = lambda i: left + (w - left - right) * (i + .5) / len(rows)
+        lo, hi, mid = [], [], []
+        for i, r in enumerate(rows):
+            n, q = int(r["평가한 댓글 수"]), int(r["부정"]) / int(r["평가한 댓글 수"])
+            c = (q + 1.92 / n) / (1 + 3.84 / n)
+            e = 1.96 * (q * (1 - q) / n + .96 / n / n) ** .5 / (1 + 3.84 / n)
+            lo.append(f"{x(i):.1f},{y(100 * (c - e)):.1f}")
+            hi.append(f"{x(i):.1f},{y(100 * (c + e)):.1f}")
+            mid.append(f"{x(i):.1f},{y(100 * q):.1f}")
+        p.append(f'<polygon fill="{color}" opacity=".15" points="{" ".join(hi + lo[::-1])}"/>')
+        p.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{" ".join(mid)}"/>')
+        for m in mid:
+            a, b = m.split(",")
+            p.append(f'<circle cx="{a}" cy="{b}" r="4" fill="{color}" stroke="#fff" stroke-width="2"/>')
+        p.append(text(x(len(rows) - 1) + 14, y(100 * q) + 5, name, "h"))
+    for i, r in enumerate(rows):
+        p.append(text(x(i), bot + 24, f'{int(r["날짜"][5:7])}/{r["날짜"][8:]}', "", "middle"))
+        note = {0: "개봉", 9: "크리스마스"}.get(i)
+        if note:
+            p.append(text(x(i), bot + 43, note, "n", "middle"))
+    p.append(text(24, h - 66, "영화를 평가한 댓글만 센 값이며 전체 관객의 의견이 아니다. 두 영화의 리뷰 영상은 서로 다르고, 영상에 따라 비율이 많이 다르다.", "n"))
+    p.append(text(24, h - 44, "듄은 하루 평가 댓글이 35~197개로 적어 날짜별 오르내림에는 의미를 두지 않는다.", "n"))
+    p.append(text(24, h - 22, "자료: YouTube Data API(한국어 리뷰 영상 둠스데이 17개, 듄 16개). 2026-12-29 수집.", "n"))
+    return svg(w, h, p)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    for name, fn in (("chart_daily", daily), ("chart_drop", drop)):
+    for name, fn in (("chart_daily", daily), ("chart_drop", drop), ("chart_compare", compare)):
         with open(f"{out}/{name}.svg", "w", encoding="utf-8") as f:
             f.write(fn(out))

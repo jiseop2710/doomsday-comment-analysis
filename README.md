@@ -24,3 +24,21 @@ python3 src/make_charts.py results
 
 ![날짜별 부정 비율과 관객 수](results/chart_daily.png)
 ![주말 관객 감소](results/chart_drop.png)
+
+## 듄: 파트3과 비교, 개봉 전 기대
+
+같은 날 개봉한 듄: 파트3의 리뷰 댓글과, 두 영화 메인 예고편에 개봉 전에 달린 댓글을 같은 방식으로 모아 분류했다. 영상 목록은 `videos_dune.csv`, `videos_trailers.csv`에 있다(예고편은 영화당 메인 1개만 분석에 썼다). 댓글 원본과 분류 파일은 올리지 않는다.
+
+```bash
+python3 src/collect_comments.py videos_dune.csv dune_
+python3 src/collect_comments.py videos_trailers.csv trailer_
+python3 src/sample_dune.py 2026-12-28
+# 분류한 뒤
+python3 src/daily_ratio.py data/dune_comments.csv data/dune_sample.csv data/claude_labels_dune.csv results/dune_daily_ratio.csv
+python3 src/compare_films.py results/film_compare.csv
+```
+
+- `results/film_compare.csv`: 12/16~28 전체 부정 비율과, 두 영화를 모두 다룬 채널 4곳의 비교
+- `results/trailer_expectation.csv`: 개봉 전 예고편 댓글의 기대·우려 비율. 개봉 후의 긍정·부정과는 다른 지표다.
+
+![둠스데이와 듄의 부정 비율](results/chart_compare.png)
