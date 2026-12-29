@@ -10,7 +10,7 @@ BLUE, ORANGE = "#257de0", "#f47230"
 INK, SUB, GRID = "#191919", "#666666", "#e6e6e6"
 STYLE = (f'<style>text{{font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:14px;fill:{SUB}}}'
          f'.t{{font-size:25px;font-weight:700;fill:{INK}}}.h{{font-size:16px;font-weight:700;fill:{INK}}}'
-         f'.v{{font-size:14px;font-weight:700;fill:{INK}}}.k{{font-size:14px;font-weight:700;fill:{INK};paint-order:stroke;stroke:#fff;stroke-width:5px}}.n{{font-size:12.5px}}</style>')
+         f'.v{{font-size:14px;font-weight:700;fill:{INK}}}.g{{paint-order:stroke;stroke:#fff;stroke-width:5px}}.k{{font-size:14px;font-weight:700;fill:{INK};paint-order:stroke;stroke:#fff;stroke-width:5px}}.n{{font-size:12.5px}}</style>')
 
 
 def read(path):
@@ -80,10 +80,10 @@ def drop(folder):
     ref = [r for r in rows.values() if r["묶음"] == "연말 참고"]
     w, h, left, right = 1080, 720, 300, 70
     x = lambda v: left + (w - left - right) * (v + 60) / 70
-    p = [text(24, 44, "금~일 감소는 특별히 크지 않지만, 토·일만 보면 가장 많이 줄었다", "t"),
+    p = [text(24, 44, "둠스데이의 둘째 주말 토·일 관객은 비교 영화보다 더 많이 줄었다", "t"),
          text(24, 72, "첫 주말과 비교한 둘째 주말 관객 수의 변화. 왼쪽으로 갈수록 많이 줄었다.")]
-    p.append(f'<circle cx="32" cy="104" r="6" fill="{BLUE}"/>' + text(46, 109, "금~일 합계 (처음 정한 기준)"))
-    p.append(f'<circle cx="272" cy="104" r="6" fill="{ORANGE}"/>' + text(286, 109, "토·일만 (결과를 본 뒤 추가한 보조 기준)"))
+    p.append(f'<circle cx="32" cy="104" r="7" fill="{ORANGE}"/>' + text(46, 109, "토·일 (기본 기준)"))
+    p.append(f'<circle cx="202" cy="104" r="5" fill="#fff" stroke="#8a8a8a" stroke-width="2"/>' + text(216, 109, "금~일 (참고)"))
     top, bot = 150, 610
     for v in range(-60, 11, 10):
         p.append(f'<line x1="{x(v):.1f}" x2="{x(v):.1f}" y1="{top}" y2="{bot}" stroke="{"#999" if v == 0 else GRID}"/>')
@@ -101,13 +101,13 @@ def drop(folder):
         p.append(text(24, y + 1, name, "v" if k == 0 else ""))
         p.append(text(24, y + 19, r["개봉일"][:7].replace("-", ".") + " 개봉" + (", 규모가 작아 참고용" if r in ref else ""), "n"))
         p.append(f'<line x1="{x(a):.1f}" x2="{x(b):.1f}" y1="{y}" y2="{y}" stroke="#bbb" stroke-width="2"/>')
-        near = abs(x(a) - x(b)) < 40
-        for v, c, o in ((a, BLUE, b), (b, ORANGE, a)):
-            p.append(f'<circle cx="{x(v):.1f}" cy="{y}" r="6.5" fill="{c}" stroke="#fff" stroke-width="2"/>')
+        for v, c, o in ((a, None, b), (b, ORANGE, a)):
+            p.append(f'<circle cx="{x(v):.1f}" cy="{y}" r="7" fill="{c}" stroke="#fff" stroke-width="2"/>' if c else
+                     f'<circle cx="{x(v):.1f}" cy="{y}" r="5" fill="#fff" stroke="#8a8a8a" stroke-width="2"/>')
             side = 1 if v > o else -1
-            p.append(text(x(v) + side * 12, y + 5, f"{v:+.1f}%", "v" if k == 0 else "k", "start" if side > 0 else "end"))
+            p.append(text(x(v) + side * 12, y + 5, f"{v:+.1f}%", ("v" if k == 0 else "k") if c else ("" if k == 0 else "g"), "start" if side > 0 else "end"))
         y += 64
-    p.append(text(24, h - 66, "둠스데이는 둘째 주말 금요일이 크리스마스여서 금~일 합계의 감소가 작아 보인다. 크리스마스에 관객이 몰려 토·일이 더 줄었을 수도 있다.", "n"))
+    p.append(text(24, h - 66, "둘째 주말 금요일이 크리스마스여서 토·일을 기본으로 삼았다(결과를 본 뒤 바꾼 기준). 크리스마스에 관객이 몰려 토·일이 더 줄었을 수 있다.", "n"))
     p.append(text(24, h - 44, "다른 영화에도 휴일이 있다. 가디언즈 3은 첫 주말 금요일이 어린이날, 물의 길은 둘째 주말 일요일이 크리스마스였다.", "n"))
     p.append(text(24, h - 22, "자료: 영화진흥위원회 KOBIS 일별 박스오피스. 2026-12-29 수집.", "n"))
     return svg(w, h, p)
