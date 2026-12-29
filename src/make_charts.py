@@ -145,8 +145,8 @@ def compare(folder):
         if note:
             p.append(text(x(i), bot + 43, note, "n", "middle"))
     p.append(text(24, h - 66, "영화를 평가한 댓글만 센 값이며 전체 관객의 의견이 아니다. 두 영화의 리뷰 영상은 서로 다르고, 영상에 따라 비율이 많이 다르다.", "n"))
-    p.append(text(24, h - 44, "듄은 하루 평가 댓글이 35~197개로 적어 날짜별 오르내림에는 의미를 두지 않는다.", "n"))
-    p.append(text(24, h - 22, "자료: YouTube Data API(한국어 리뷰 영상 둠스데이 17개, 듄 16개). 2026-12-29 수집.", "n"))
+    p.append(text(24, h - 44, "듄은 하루 평가 댓글이 31~197개로 적어 날짜별 오르내림에는 의미를 두지 않는다.", "n"))
+    p.append(text(24, h - 22, "자료: YouTube Data API(한국어 리뷰 영상 둠스데이 17개, 듄 15개). 2026-12-29 수집.", "n"))
     return svg(w, h, p)
 
 
